@@ -2,6 +2,7 @@ import { readFile } from "node:fs/promises"
 import { homedir } from "node:os"
 import { join } from "node:path"
 import { Plugin } from "@opencode/plugin/tui"
+import { retry } from "./src/retry"
 import { cleanTitle, due, parseConfig, type Config } from "./src/title"
 
 const CONFIG_PATH = join(homedir(), ".config/opencode/opencode-session-titles.json")
@@ -56,9 +57,9 @@ export default Plugin.define({
         .catch(() => "")
       const question = titlePrompt(config.maxLength, config.language)
       // generate.text takes the prompt itself, not the HTTP body shape.
-      const generated = await context.client.generate.text({
-        prompt: tail ? `${question}\n\nConversation tail:\n${tail}` : question,
-      })
+      const prompt = tail ? `${question}\n\nConversation tail:\n${tail}` : question
+      // A fresh server has an empty model catalog for a moment: retry that 503.
+      const generated = await retry(() => context.client.generate.text({ prompt }))
       return generated?.text ?? ""
     }
 

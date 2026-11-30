@@ -13,7 +13,9 @@ npm: `opencode-session-titles` · repo: `LeonVeganMan/opencode-session-titles`
 ```
 tui.ts                  # Plugin.define({ id: "opencode-session-titles", setup })
 src/title.ts            # Config, DEFAULTS, parseConfig, due, cleanTitle (no TUI imports)
-src/title.test.ts       # bun test: 6 tests
+src/retry.ts            # retry/transient: bounded retry for the cold-catalog 503
+src/title.test.ts       # bun test
+src/retry.test.ts       # bun test
 .github/workflows/publish.yml
 ```
 
@@ -51,6 +53,13 @@ the server answers `InvalidRequestError: Invalid session ID`. Passing
 **Never use `session.generate` for the title.** It resends the whole session to
 the model: on a long session that is over a million tokens and the request fails
 with `maximum context length`. Only `generate.text` with a bounded prompt works.
+
+**Retry the cold-start 503.** `generate.text` without a model resolves against
+the server's global config location, whose model catalog is empty for a moment
+after a restart; the first call answers
+`ServiceUnavailableError: No model specified and no supported model is available`
+(upstream PRs #45447, #62796). `src/retry.ts` retries that tag only, up to 4
+attempts 1.5s apart; everything else fails on the first try.
 
 **Bound the prompt.** The transcript is the last 12 *user* messages only, all
 `text` fields flattened, cut to the last 2000 characters. Assistant replies are
