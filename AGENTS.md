@@ -61,6 +61,12 @@ after a restart; the first call answers
 (upstream PRs #45447, #62796). `src/retry.ts` retries that tag only, up to 4
 attempts 1.5s apart; everything else fails on the first try.
 
+**Skip hidden automation sessions.** Magic Context's dreamer emits
+`session.execution.succeeded` for `ses_aut_*` sessions; the session API answers
+404 for them (`GET /context` and `PATCH /session/:id`), so `rename` must ignore
+that prefix. A `SessionNotFoundError` on update is logged but not toasted: the
+session can vanish between the event and the update.
+
 **Bound the prompt.** The transcript is the last 12 *user* messages only, all
 `text` fields flattened, cut to the last 2000 characters. Assistant replies are
 noise on that budget.

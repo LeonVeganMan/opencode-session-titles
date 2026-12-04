@@ -79,8 +79,9 @@ export default Plugin.define({
         // session id and the payload were accepted.
         context.ui.toast.show({ message: `Title: ${title}`, variant: "success" })
       } catch (error) {
-        // A failed rename must never break the conversation: leave the old title.
-        context.ui.toast.show({ message: `Title failed: ${String(error)}`, variant: "error" })
+        // A hidden or deleted session has no title to fix: log it, don't toast.
+        if (!String(error).includes("SessionNotFoundError"))
+          context.ui.toast.show({ message: `Title failed: ${String(error)}`, variant: "error" })
         console.error("auto-title:", String(error))
       } finally {
         busy.delete(sessionID)
@@ -114,6 +115,9 @@ export default Plugin.define({
 
     const off = context.data.on("session.execution.succeeded", (event) => {
       const sessionID = event.data.sessionID
+      // Magic Context's dreamer runs in hidden automation sessions (ses_aut_*):
+      // the session API answers 404, so there is no title to set.
+      if (sessionID.startsWith("ses_aut_")) return
       const count = (counts.get(sessionID) ?? 0) + 1
       counts.set(sessionID, count)
       void loaded.then(() => {
