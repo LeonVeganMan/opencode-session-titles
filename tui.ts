@@ -3,7 +3,7 @@ import { homedir } from "node:os"
 import { join } from "node:path"
 import { Plugin } from "@opencode/plugin/tui"
 import { retry } from "./src/retry"
-import { cleanTitle, due, parseConfig, type Config } from "./src/title"
+import { cleanTitle, dotFor, due, parseConfig, projectLabel, type Config } from "./src/title"
 
 const CONFIG_PATH = join(homedir(), ".config/opencode/opencode-session-titles.json")
 
@@ -45,7 +45,7 @@ export default Plugin.define({
       })
       .catch(() => {})
 
-    async function generate(sessionID: string) {
+    async function generate(sessionID: string, maxLength: number) {
       const tail = await context.client.session
         .context({ sessionID })
         .then((messages) => {
@@ -55,7 +55,7 @@ export default Plugin.define({
           return texts((own.length ? own : messages).slice(-12)).join(" ").replace(/\s+/g, " ").slice(-2000)
         })
         .catch(() => "")
-      const question = titlePrompt(config.maxLength, config.language)
+      const question = titlePrompt(maxLength, config.language)
       // generate.text takes the prompt itself, not the HTTP body shape.
       const prompt = tail ? `${question}\n\nConversation tail:\n${tail}` : question
       // A fresh server has an empty model catalog for a moment: retry that 503.
@@ -63,17 +63,29 @@ export default Plugin.define({
       return generated?.text ?? ""
     }
 
+    // The tab strip and the session list show only the title, so the project
+    // name has to be part of the title to tell sessions apart.
+    function projectPrefix(sessionID: string): string {
+      const directory = context.data.session.get(sessionID)?.location?.directory
+      if (!directory) return ""
+      const label = projectLabel(directory, config.projects)
+      const dot = config.dot ? `${dotFor(label, config.colors)} ` : ""
+      return `${dot}${label} · `
+    }
+
     async function rename(sessionID: string, explicit?: string) {
       if (busy.has(sessionID)) return
       busy.add(sessionID)
       try {
-        const title = explicit?.trim()
-          ? explicit.trim()
-          : cleanTitle(await generate(sessionID), config.maxLength)
-        if (!title) {
+        const prefix = explicit?.trim() ? "" : projectPrefix(sessionID)
+        // The prefix comes out of the title budget, not on top of it.
+        const budget = Math.max(8, config.maxLength - prefix.length)
+        const raw = explicit?.trim() ? explicit.trim() : cleanTitle(await generate(sessionID, budget), budget)
+        if (!raw) {
           context.ui.toast.show({ message: "Title: the model returned nothing", variant: "warning" })
           return
         }
+        const title = prefix + raw
         await context.client.session.update({ sessionID, title })
         // The toast is the only feedback the user gets: it also proves the
         // session id and the payload were accepted.

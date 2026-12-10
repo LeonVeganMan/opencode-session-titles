@@ -35,6 +35,9 @@ their default, and the file is read once at startup.
   "first": true,
   "maxLength": 40,
   "language": "en",
+  "dot": false,
+  "projects": { "winliveaistudio": "winlive" },
+  "colors": { "winlive": "🔵" }
 }
 ```
 
@@ -42,16 +45,20 @@ their default, and the file is read once at startup.
 |-----|---------|---------|
 | `every` | `10` | Rename after this many assistant replies. |
 | `first` | `true` | Also rename on the first reply, so the session is never left with the placeholder. |
-| `maxLength` | `40` | Hard cap for the generated title. |
+| `maxLength` | `40` | Hard cap for the generated title, prefix included. |
 | `language` | `en` | Language asked for the title: a code (`en`, `it`) or a name. |
+| `dot` | `false` | Put a colored dot, derived from the project name, in front of the title. |
+| `projects` | `{}` | Short project labels keyed by directory name (`winliveaistudio` → `winlive`). |
+| `colors` | `{}` | Explicit dot per label; unlisted labels get a stable color from the palette. |
 
 ## How it works
 
 - It listens for `session.execution.succeeded`, so the count is assistant replies,
   not user messages.
-- The title comes from `POST /api/session/{id}/generate`: OpenCode builds the
-  prompt from the session context and runs it on the session model. No transcript
-  is sent by the plugin, no temporary session is created.
+- The title comes from `generate.text` with a bounded prompt: the last user
+  messages, capped at 2000 characters. A long session is never resent whole.
+- The project name from the session directory goes in front of the title
+  (`winlive · Karaoke render`), so tabs and the session list tell projects apart.
 - The answer is cleaned (quotes, `Title:` prefix, trailing punctuation) and
   written with `PATCH /api/session/{id}`.
 - A failed or empty generation leaves the previous title alone.
