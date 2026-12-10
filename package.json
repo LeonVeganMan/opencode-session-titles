@@ -1,6 +1,6 @@
 {
   "name": "opencode-session-titles",
-  "version": "0.2.3",
+  "version": "0.2.4",
   "description": "Rename the OpenCode session every N replies with a title generated from the conversation",
   "type": "module",
   "exports": {
