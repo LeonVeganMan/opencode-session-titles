@@ -1,3 +1,10 @@
+export interface ProjectEntry {
+  /** Short name shown in the title. */
+  label: string
+  /** Dot shown in front of the label when `dot` is on. */
+  dot?: string
+}
+
 export interface Config {
   /** Rename after this many assistant replies. */
   every: number
@@ -9,10 +16,8 @@ export interface Config {
   language: string
   /** Put a colored dot, derived from the project label, in front of the title. */
   dot: boolean
-  /** Short labels for project directories, keyed by directory basename. */
-  projects: Record<string, string>
-  /** Explicit dot for a project label, keyed by label; unlisted labels hash into the palette. */
-  colors: Record<string, string>
+  /** Short label and dot for project directories, keyed by directory basename. */
+  projects: Record<string, ProjectEntry>
 }
 
 export const DEFAULTS: Config = {
@@ -22,7 +27,6 @@ export const DEFAULTS: Config = {
   language: "en",
   dot: false,
   projects: {},
-  colors: {},
 }
 
 export function parseConfig(raw: unknown): Config {
@@ -30,14 +34,23 @@ export function parseConfig(raw: unknown): Config {
   const every = Number.isFinite(value.every) && (value.every as number) > 0 ? Math.floor(value.every as number) : DEFAULTS.every
   const maxLength =
     Number.isFinite(value.maxLength) && (value.maxLength as number) > 0 ? Math.floor(value.maxLength as number) : DEFAULTS.maxLength
-  const strings = (input: unknown): Record<string, string> => {
-    const out: Record<string, string> = {}
-    if (input && typeof input === "object" && !Array.isArray(input)) {
-      for (const [key, short] of Object.entries(input as Record<string, unknown>)) {
-        if (key.trim() && typeof short === "string" && short.trim()) out[key.trim()] = short.trim()
+  const projects: Record<string, ProjectEntry> = {}
+  if (value.projects && typeof value.projects === "object" && !Array.isArray(value.projects)) {
+    for (const [key, entry] of Object.entries(value.projects as Record<string, unknown>)) {
+      if (!key.trim()) continue
+      if (typeof entry === "string" && entry.trim()) {
+        projects[key.trim()] = { label: entry.trim() }
+        continue
+      }
+      if (entry && typeof entry === "object" && !Array.isArray(entry)) {
+        const { label, dot } = entry as { label?: unknown; dot?: unknown }
+        if (typeof label === "string" && label.trim())
+          projects[key.trim()] = {
+            label: label.trim(),
+            ...(typeof dot === "string" && dot.trim() ? { dot: dot.trim() } : {}),
+          }
       }
     }
-    return out
   }
   return {
     every,
@@ -46,8 +59,7 @@ export function parseConfig(raw: unknown): Config {
     language:
       typeof value.language === "string" && value.language.trim() ? value.language.trim() : DEFAULTS.language,
     dot: value.dot === true,
-    projects: strings(value.projects),
-    colors: strings(value.colors),
+    projects,
   }
 }
 
@@ -59,15 +71,23 @@ export function due(count: number, config: Config): boolean {
 
 const DOTS = ["🔴", "🟠", "🟡", "🟢", "🔵", "🟣", "🟤", "⚪"] as const
 
-/** Directory basename, or the configured short label for that directory. */
-export function projectLabel(directory: string, projects: Record<string, string>): string {
-  const base = directory.replace(/[\\/]+$/, "").split(/[\\/]/).pop() ?? ""
-  return projects[base] || base
+function baseName(directory: string): string {
+  return directory.replace(/[\\/]+$/, "").split(/[\\/]/).pop() ?? ""
 }
 
-/** Explicit color for the label, else a stable one from the palette. */
-export function dotFor(label: string, colors: Record<string, string> = {}): string {
-  if (colors[label]) return colors[label]
+/** Directory basename, or the configured short label for that directory. */
+export function projectLabel(directory: string, projects: Record<string, ProjectEntry>): string {
+  const base = baseName(directory)
+  return projects[base]?.label || base
+}
+
+/** Configured dot for the directory, when one was given. */
+export function projectDot(directory: string, projects: Record<string, ProjectEntry>): string | undefined {
+  return projects[baseName(directory)]?.dot
+}
+
+/** Stable fallback color for a label that has no configured dot. */
+export function dotFor(label: string): string {
   let hash = 0
   for (const char of label) hash = (hash * 31 + (char.codePointAt(0) ?? 0)) >>> 0
   return DOTS[hash % DOTS.length]

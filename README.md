@@ -36,8 +36,10 @@ their default, and the file is read once at startup.
   "maxLength": 40,
   "language": "en",
   "dot": false,
-  "projects": { "winliveaistudio": "winlive" },
-  "colors": { "winlive": "🔵" }
+  "projects": {
+    "winliveaistudio": { "label": "Studio", "dot": "🔵" },
+    "promusicsoftware": "PMS"
+  }
 }
 ```
 
@@ -48,8 +50,7 @@ their default, and the file is read once at startup.
 | `maxLength` | `40` | Hard cap for the generated title, prefix included. |
 | `language` | `en` | Language asked for the title: a code (`en`, `it`) or a name. |
 | `dot` | `false` | Put a colored dot, derived from the project name, in front of the title. |
-| `projects` | `{}` | Short project labels keyed by directory name (`winliveaistudio` → `winlive`). |
-| `colors` | `{}` | Explicit dot per label; unlisted labels get a stable color from the palette. |
+| `projects` | `{}` | Short label and dot per directory: a bare string for the label, or `{ "label": …, "dot": … }`. Unlisted directories fall back to the directory name and a stable hashed dot. |
 
 ## How it works
 

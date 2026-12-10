@@ -71,10 +71,12 @@ session can vanish between the event and the update.
 the title, and generated titles repeat across projects ("Release Testing").
 `projectPrefix` reads `context.data.session.get(sessionID)?.location.directory`
 (the API session shape) and puts `<label> · ` in front of the generated title.
-The label is the directory basename or, when `projects` maps it, its short form;
-`dot` adds a stable colored dot in front. The prefix comes out of `maxLength`,
-it is not added on top. An explicit `/title <text>` is stored exactly as typed,
-without a prefix.
+The label and the dot come from the same `projects` entry, keyed by directory
+basename: a bare string is the label, an object carries `label` and `dot`.
+Unlisted directories fall back to the directory name and a stable hashed dot;
+`dot: true` turns the dot on. The prefix comes out of `maxLength`, it is not
+added on top. An explicit `/title <text>` is stored exactly as typed, without a
+prefix.
 
 **Bound the prompt.** The transcript is the last 12 *user* messages only, all
 `text` fields flattened, cut to the last 2000 characters. Assistant replies are
