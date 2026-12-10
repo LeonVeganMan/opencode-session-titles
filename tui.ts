@@ -3,7 +3,7 @@ import { homedir } from "node:os"
 import { join } from "node:path"
 import { Plugin } from "@opencode/plugin/tui"
 import { retry } from "./src/retry"
-import { cleanTitle, dotFor, due, parseConfig, projectDot, projectLabel, type Config } from "./src/title"
+import { cleanTitle, due, parseConfig, projectLabel, type Config } from "./src/title"
 
 const CONFIG_PATH = join(homedir(), ".config/opencode/opencode-session-titles.json")
 
@@ -68,9 +68,7 @@ export default Plugin.define({
     function projectPrefix(sessionID: string): string {
       const directory = context.data.session.get(sessionID)?.location?.directory
       if (!directory) return ""
-      const label = projectLabel(directory, config.projects)
-      const dot = config.dot ? `${projectDot(directory, config.projects) ?? dotFor(label)} ` : ""
-      return `${dot}${label} · `
+      return `[${projectLabel(directory, config.projects)}] `
     }
 
     async function rename(sessionID: string, explicit?: string) {

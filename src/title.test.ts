@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test"
-import { DEFAULTS, cleanTitle, dotFor, due, parseConfig, projectDot, projectLabel } from "./title"
+import { DEFAULTS, cleanTitle, due, parseConfig, projectLabel } from "./title"
 
 test("missing or broken config falls back to the defaults", () => {
   expect(parseConfig(null)).toEqual(DEFAULTS)
@@ -36,26 +36,11 @@ test("the title is cleaned and capped", () => {
 
 test("the project label is the directory name or the configured short one", () => {
   expect(projectLabel("/home/leonardo/work/winliveaistudio", {})).toBe("winliveaistudio")
-  expect(projectLabel("/home/leonardo/work/winliveaistudio/", { winliveaistudio: { label: "Studio" } })).toBe("Studio")
-  expect(projectLabel("/home/leonardo/work/opencode", { winliveaistudio: { label: "Studio" } })).toBe("opencode")
+  expect(projectLabel("/home/leonardo/work/winliveaistudio/", { winliveaistudio: "Studio" })).toBe("Studio")
+  expect(projectLabel("/home/leonardo/work/opencode", { winliveaistudio: "Studio" })).toBe("opencode")
 })
 
-test("a configured dot wins over the fallback", () => {
-  expect(projectDot("/home/leonardo/work/winliveaistudio", { winliveaistudio: { label: "Studio", dot: "🔵" } })).toBe("🔵")
-  expect(projectDot("/home/leonardo/work/winliveaistudio", { winliveaistudio: { label: "Studio" } })).toBeUndefined()
-  expect(dotFor("winlive")).toBe(dotFor("winlive"))
-  expect(["🔴", "🟠", "🟡", "🟢", "🔵", "🟣", "🟤", "⚪"]).toContain(dotFor("promusic"))
-})
-
-test("projects accept a bare label or a label with a dot", () => {
-  const parsed = parseConfig({
-    dot: true,
-    projects: { winliveaistudio: { label: " Studio ", dot: "🔵" }, promusicsoftware: "PMS", bad: 3, "": "x" },
-  })
-  expect(parsed.dot).toBe(true)
-  expect(parsed.projects).toEqual({
-    winliveaistudio: { label: "Studio", dot: "🔵" },
-    promusicsoftware: { label: "PMS" },
-  })
-  expect(parseConfig({ dot: "yes" }).dot).toBe(false)
+test("projects are parsed as directory-to-label strings", () => {
+  const parsed = parseConfig({ projects: { winliveaistudio: " Studio ", bad: 3, "": "x" } })
+  expect(parsed.projects).toEqual({ winliveaistudio: "Studio" })
 })
