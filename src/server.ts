@@ -30,11 +30,13 @@ export default Plugin.define({
       const question = titlePrompt(maxLength, config.language)
       const prompt = tail ? `${question}\n\nConversation tail:\n${tail}` : question
       // A fresh server has an empty model catalog for a moment: retry that 503.
+      // model.default() returns a located wrapper: { location, data: Model.Info }.
       const selected = await context.model.default().catch(() => undefined)
+      const ref = (selected as { data?: { providerID?: string; id?: string } } | undefined)?.data
       const generated = await retry(async () =>
-        selected
+        ref?.providerID && ref?.id
           ? context.experimental.generate.text({
-              model: { providerID: selected.providerID, id: selected.id },
+              model: { providerID: ref.providerID, id: ref.id },
               prompt,
             })
           : context.generate.text({ prompt }),
@@ -50,6 +52,9 @@ export default Plugin.define({
         const directory =
           (session as { location?: { directory?: string } } | undefined)?.location?.directory ??
           context.location.directory
+        // One plugin instance per location, but the event stream is global and
+        // delivered events carry no location: only the owning instance renames.
+        if (directory !== context.location.directory) return
         const prefix = `[${projectLabel(directory, config.projects)}] `
         // The prefix comes out of the title budget, not on top of it.
         const budget = Math.max(8, config.maxLength - prefix.length)
