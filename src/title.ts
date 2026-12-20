@@ -63,3 +63,35 @@ export function cleanTitle(text: string, maxLength: number): string {
     .slice(0, maxLength)
     .trim()
 }
+
+const LANGUAGE_NAMES: Record<string, string> = { en: "English", it: "Italian" }
+
+export function titlePrompt(maxLength: number, language: string): string {
+  const name = LANGUAGE_NAMES[language] ?? language
+  return [
+    `Write a short ${name} title (at most ${maxLength} characters) for this conversation.`,
+    'Reply with the title only: no quotes, no trailing period, no "Title:" prefix.',
+  ].join(" ")
+}
+
+function texts(value: unknown, out: string[] = []): string[] {
+  if (Array.isArray(value)) {
+    for (const item of value) texts(item, out)
+  } else if (value && typeof value === "object") {
+    for (const [key, nested] of Object.entries(value)) {
+      if (key === "text" && typeof nested === "string") out.push(nested)
+      else texts(nested, out)
+    }
+  }
+  return out
+}
+
+/**
+ * The last user messages flattened to plain text, cut to 2000 characters.
+ * The user's own prompts carry the intent; assistant replies only add noise
+ * to that budget, so they are used only when no user message is shaped right.
+ */
+export function transcriptTail(messages: readonly unknown[]): string {
+  const own = messages.filter((message) => (message as { type?: string }).type === "user")
+  return texts((own.length ? own : messages).slice(-12)).join(" ").replace(/\s+/g, " ").slice(-2000)
+}

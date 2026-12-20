@@ -4,6 +4,7 @@
   "description": "Rename the OpenCode session every N replies with a title generated from the conversation",
   "type": "module",
   "exports": {
+    ".": "./src/server.ts",
     "./tui": "./tui.ts"
   },
   "files": [

@@ -2,7 +2,7 @@
 
 ## What this is
 
-A TUI plugin for OpenCode V2 that renames the current session with an AI title
+A server+TUI plugin for OpenCode V2 that renames the current session with an AI title
 built from the user's own prompts. It listens for finished assistant runs,
 counts them, and every N runs asks a one-shot model call for a short title.
 
@@ -11,21 +11,31 @@ npm: `opencode-session-titles` · repo: `LeonVeganMan/opencode-session-titles`
 ## Layout
 
 ```
-tui.ts                  # Plugin.define({ id: "opencode-session-titles", setup })
-src/title.ts            # Config, DEFAULTS, parseConfig, due, cleanTitle (no TUI imports)
+tui.ts                  # Plugin.define({ id: "opencode-session-titles", setup }) — manual /title only
+src/server.ts           # server part: automatic rename via ctx.event.subscribe (all clients)
+src/title.ts            # Config, DEFAULTS, parseConfig, due, cleanTitle, titlePrompt, transcriptTail
 src/retry.ts            # retry/transient: bounded retry for the cold-catalog 503
 src/title.test.ts       # bun test
 src/retry.test.ts       # bun test
 .github/workflows/publish.yml
 ```
 
-`tui.ts` wires four things:
+`src/server.ts` wires the automatic rename:
+
+- `context.storage`-free config read once per load from
+  `~/.config/opencode/opencode-session-titles.json`
+- `ctx.event.subscribe({ types: ["session.execution.succeeded"] })` counting,
+  then `rename(sessionID)` via `ctx.session.update`
+
+`tui.ts` wires the manual rename only:
 
 - `context.storage`-free config read once per run from
   `~/.config/opencode/opencode-session-titles.json`
 - `rename(sessionID, explicit?)`: builds the title and calls `session.update`
 - a keymap command `opencode-session-titles.title` (`alt+t`, palette, `/title`)
-- `context.data.on("session.execution.succeeded", ...)` for the automatic rename
+
+Do not re-add the automatic listener to the TUI part: both listening would
+rename twice (the `busy` guard is per-process only).
 
 ## Commands
 
@@ -69,8 +79,11 @@ session can vanish between the event and the update.
 
 **The title carries the project.** The tab strip and the session list show only
 the title, and generated titles repeat across projects ("Release Testing").
-`projectPrefix` reads `context.data.session.get(sessionID)?.location.directory`
-(the API session shape) and puts `[<label>] ` in front of the generated title.
+`projectPrefix` reads the session directory — server part via
+`ctx.session.get(sessionID)?.location.directory` (falling back to the instance's
+`ctx.location.directory`), TUI part via `context.data.session.get(sessionID)?.location.directory`
+(the API session shape) — and puts `[<label>] ` in front of the generated
+title.
 The label is the directory basename, or its short form from `projects`
 (`{ "winliveaistudio": "Studio" }`). The prefix comes out of `maxLength`, it is
 not added on top. An explicit `/title <text>` is stored exactly as typed,
@@ -100,7 +113,7 @@ something like `theme.text.muted` or a specific shade, never the map itself.
 - `maxLength`: hard cut applied by `cleanTitle`.
 - `language`: code (`en`, `it`) or a name; it goes into the prompt.
 
-The file is read once per TUI run: editing it needs a restart.
+The file is read once per plugin load (server and TUI parts): editing it needs a reload/restart.
 
 ## Release and install
 
@@ -120,8 +133,11 @@ the rest.
 npm >= 11.5.1 (setup-node 24 ships npm 10 → `ENEEDAUTH`) and
 `id-token: write`; it publishes with `--provenance` and no token.
 
-Install with `opencode plugin add opencode-session-titles`, then restart the
-TUI: TUI plugins live in the client process, `service restart` is not enough.
+Install with `opencode plugin add opencode-session-titles`: it registers in
+`opencode.json` (the package has a server part, so it does not belong in
+`cli.json`; keeping it in both would load the TUI part twice). Restart the
+TUI so the manual-command part reloads; the server part loads with the
+shared service.
 Do not keep a clone inside `~/.config/opencode/plugins/` while the npm package
 is installed, or the plugin loads twice and `alt+t` is registered twice.
 

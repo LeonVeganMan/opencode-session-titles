@@ -13,7 +13,9 @@ replies after that, so the tab list and the tab bar stay readable.
 opencode plugin add opencode-session-titles
 ```
 
-Restart the TUI afterwards: CLI plugins are loaded by the client process.
+The package registers in `opencode.json` (server part): the automatic rename
+then applies from every client. Restart the TUI once so the manual-command
+part reloads.
 
 From a clone (development):
 
@@ -49,8 +51,8 @@ their default, and the file is read once at startup.
 
 ## How it works
 
-- It listens for `session.execution.succeeded`, so the count is assistant replies,
-  not user messages.
+- The server part listens for `session.execution.succeeded`, so the count is
+  assistant replies, not user messages — in the TUI, Desktop, and web alike.
 - The title comes from `generate.text` with a bounded prompt: the last user
   messages, capped at 2000 characters. A long session is never resent whole.
 - The project label from the session directory goes in front of the title in
@@ -68,8 +70,9 @@ The title is generated with a one-shot request that carries only the last few me
 bun test
 ```
 
-`tui.ts` has no JSX, so the package needs no OpenTUI peer dependencies: it only
-imports `@opencode/plugin/tui`, which the host resolves at runtime.
+Neither part has JSX, so the package needs no OpenTUI peer dependencies: the
+parts only import `@opencode/plugin` (server) and `@opencode/plugin/tui`,
+which the host resolves at runtime.
 
 ## License
 

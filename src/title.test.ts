@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test"
-import { DEFAULTS, cleanTitle, due, parseConfig, projectLabel } from "./title"
+import { DEFAULTS, cleanTitle, due, parseConfig, projectLabel, titlePrompt, transcriptTail } from "./title"
 
 test("missing or broken config falls back to the defaults", () => {
   expect(parseConfig(null)).toEqual(DEFAULTS)
@@ -43,4 +43,20 @@ test("the project label is the directory name or the configured short one", () =
 test("projects are parsed as directory-to-label strings", () => {
   const parsed = parseConfig({ projects: { winliveaistudio: " Studio ", bad: 3, "": "x" } })
   expect(parsed.projects).toEqual({ winliveaistudio: "Studio" })
+})
+
+test("the title prompt asks for a bare title in the configured language", () => {
+  expect(titlePrompt(40, "it")).toContain("Italian title (at most 40 characters)")
+  expect(titlePrompt(12, "en")).toContain("no \"Title:\" prefix")
+})
+
+test("the transcript tail keeps only the last user texts, flattened and capped", () => {
+  const messages = [
+    { type: "user", parts: [{ type: "text", text: "fix the  footer" }] },
+    { type: "assistant", parts: [{ type: "text", text: "assistant noise" }] },
+    { type: "user", parts: [{ type: "text", text: "please" }] },
+  ]
+  expect(transcriptTail(messages)).toBe("fix the footer please")
+  expect(transcriptTail([])).toBe("")
+  expect(transcriptTail(messages).length).toBeLessThanOrEqual(2000)
 })
