@@ -5,11 +5,13 @@
   "type": "module",
   "exports": {
     ".": "./src/server.ts",
-    "./tui": "./tui.ts"
+    "./tui": "./tui.ts",
+    "./gui-experimental": "./gui/plugin.toml"
   },
   "files": [
     "tui.ts",
-    "src"
+    "src",
+    "gui"
   ],
   "scripts": {
     "test": "bun test"

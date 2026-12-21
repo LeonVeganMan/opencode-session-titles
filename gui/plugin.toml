@@ -1,0 +1,7 @@
+id = "opencode-session-titles"
+name = "Session Titles"
+version = "1.0.0"
+contract = "1.22"
+entry = "init.ts"
+description = "Settings page for automatic session titles in OpenCode Desktop"
+capabilities = ["process"]

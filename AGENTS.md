@@ -17,6 +17,7 @@ src/title.ts            # Config, DEFAULTS, parseConfig, due, cleanTitle, titleP
 src/retry.ts            # retry/transient: bounded retry for the cold-catalog 503
 src/title.test.ts       # bun test
 src/retry.test.ts       # bun test
+gui/init.ts             # Desktop settings page (gui-experimental): config fields, project labels, live preview
 .github/workflows/publish.yml
 ```
 

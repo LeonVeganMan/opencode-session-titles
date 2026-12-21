@@ -49,6 +49,13 @@ their default, and the file is read once at startup.
 | `language` | `en` | Language asked for the title: a code (`en`, `it`) or a name. |
 | `projects` | `{}` | Short project labels keyed by directory name (`winliveaistudio` → `Studio`); the title gets `[Studio] ` in front. |
 
+## Desktop (GUI)
+
+The package also ships a Desktop GUI part (`./gui-experimental`): a **Session titles** settings page in Desktop
+Settings with every field above, editable project labels (add, rename, remove), and a live preview of the prefixed
+title at the current `maxLength`. Changes save immediately to the same JSON file and take effect on the next
+plugin reload.
+
 ## How it works
 
 - The server part listens for `session.execution.succeeded`, so the count is
