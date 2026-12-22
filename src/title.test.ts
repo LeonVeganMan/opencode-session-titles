@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test"
-import { DEFAULTS, cleanTitle, due, parseConfig, projectLabel, titlePrompt, transcriptTail } from "./title"
+import { DEFAULTS, cleanTitle, due, parseConfig, prefixedTitle, projectLabel, titlePrompt, transcriptTail } from "./title"
 
 test("missing or broken config falls back to the defaults", () => {
   expect(parseConfig(null)).toEqual(DEFAULTS)
@@ -59,4 +59,16 @@ test("the transcript tail keeps only the last user texts, flattened and capped",
   expect(transcriptTail(messages)).toBe("fix the footer please")
   expect(transcriptTail([])).toBe("")
   expect(transcriptTail(messages).length).toBeLessThanOrEqual(2000)
+})
+
+test("prefixedTitle adds the project label to a manual title", () => {
+  expect(prefixedTitle("Blocco email e preset", "STUDIO", ["STUDIO", "DDM"])).toBe("[STUDIO] Blocco email e preset")
+  expect(prefixedTitle("[STUDIO] Already labelled", "STUDIO", ["STUDIO"])).toBeNull()
+  expect(prefixedTitle("", "STUDIO", [])).toBeNull()
+  expect(prefixedTitle("   ", "STUDIO", [])).toBeNull()
+})
+
+test("prefixedTitle replaces a stale known label but keeps the user's own brackets", () => {
+  expect(prefixedTitle("[DDM] Moved session", "STUDIO", ["STUDIO", "DDM"])).toBe("[STUDIO] Moved session")
+  expect(prefixedTitle("[TODO] Fix the footer", "STUDIO", ["STUDIO"])).toBe("[STUDIO] [TODO] Fix the footer")
 })

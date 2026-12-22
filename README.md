@@ -15,7 +15,8 @@ opencode plugin add opencode-session-titles
 
 The package registers in `opencode.json` (server part): the automatic rename
 then applies from every client. Restart the TUI once so the manual-command
-part reloads.
+part reloads. Titles set by hand (native rename, `/title <text>`) get the
+project prefix added server-side as well, unless they already carry it.
 
 From a clone (development):
 

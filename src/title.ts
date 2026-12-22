@@ -52,6 +52,20 @@ export function projectLabel(directory: string, projects: Record<string, string>
   return projects[base] || base
 }
 
+/**
+ * Title with the `[label] ` project prefix, or null when it already carries
+ * the right one (or is empty). A leading bracket naming another known project
+ * label is replaced (the session moved between projects); any other bracket
+ * is the user's own wording and stays, after the prefix.
+ */
+export function prefixedTitle(title: string, label: string, knownLabels: Iterable<string>): string | null {
+  const prefix = `[${label}] `
+  if (!title.trim() || title.startsWith(prefix)) return null
+  const bracket = title.match(/^\[([^\]]*)\]\s+/)
+  const rest = bracket && [...knownLabels, label].includes(bracket[1]) ? title.slice(bracket[0].length) : title
+  return rest.trim() ? prefix + rest : null
+}
+
 /** Models like to decorate the answer; keep only the title itself. */
 export function cleanTitle(text: string, maxLength: number): string {
   return text

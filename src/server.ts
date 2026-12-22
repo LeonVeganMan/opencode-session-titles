@@ -3,13 +3,15 @@ import { homedir } from "node:os"
 import { join } from "node:path"
 import { Plugin } from "@opencode/plugin"
 import { retry } from "./retry"
-import { cleanTitle, due, parseConfig, projectLabel, titlePrompt, transcriptTail, type Config } from "./title"
+import { cleanTitle, due, parseConfig, prefixedTitle, projectLabel, titlePrompt, transcriptTail, type Config } from "./title"
 
 const CONFIG_PATH = join(homedir(), ".config/opencode/opencode-session-titles.json")
 
 // The automatic rename runs server-side so it works from every client (TUI,
 // Desktop, web) against the same sessions. The TUI part keeps only the
 // manual `/title` command; keeping the listener in both would rename twice.
+// Manual renames (native rename command, explicit `/title` text) write the
+// title verbatim: prefixFix below gives them the project prefix too.
 export default Plugin.define({
   id: "opencode-session-titles",
   async setup(context) {
@@ -72,21 +74,52 @@ export default Plugin.define({
       }
     }
 
+    // Manual renames carry no project prefix (the tab strip shows only the
+    // title), so add it here. Our own update re-emits the event, and the
+    // already-prefixed title makes the second pass a no-op.
+    async function prefixFix(sessionID: string) {
+      if (busy.has(sessionID)) return
+      busy.add(sessionID)
+      try {
+        const session = await context.session.get({ sessionID }).catch(() => undefined)
+        const directory =
+          (session as { location?: { directory?: string } } | undefined)?.location?.directory ??
+          context.location.directory
+        // Same ownership rule as rename(): only the owning instance acts.
+        if (directory !== context.location.directory) return
+        const title = (session as { title?: string } | undefined)?.title ?? ""
+        const next = prefixedTitle(title, projectLabel(directory, config.projects), Object.values(config.projects))
+        if (next) await context.session.update({ sessionID, title: next })
+      } catch (error) {
+        // A hidden or deleted session has no title to fix: log it, don't toast.
+        if (!String(error).includes("SessionNotFoundError")) console.error("auto-title prefix:", String(error))
+      } finally {
+        busy.delete(sessionID)
+      }
+    }
+
     const controller = new AbortController()
     void loaded
       .then(async () => {
         for await (const event of context.event.subscribe({
-          types: ["session.execution.succeeded"],
+          types: ["session.execution.succeeded", "session.renamed", "session.updated"],
           signal: controller.signal,
         })) {
-          const sessionID = (event.data as { sessionID?: string } | undefined)?.sessionID
+          const data = event.data as
+            | { sessionID?: string; id?: string; info?: { id?: string }; session?: { id?: string } }
+            | undefined
+          const sessionID = data?.sessionID ?? data?.info?.id ?? data?.session?.id ?? data?.id
           if (!sessionID) continue
           // Magic Context's dreamer runs in hidden automation sessions (ses_aut_*):
           // the session API answers 404, so there is no title to set.
           if (sessionID.startsWith("ses_aut_")) continue
-          const count = (counts.get(sessionID) ?? 0) + 1
-          counts.set(sessionID, count)
-          if (due(count, config)) void rename(sessionID)
+          if ((event as { type?: string }).type === "session.execution.succeeded") {
+            const count = (counts.get(sessionID) ?? 0) + 1
+            counts.set(sessionID, count)
+            if (due(count, config)) void rename(sessionID)
+          } else {
+            void prefixFix(sessionID)
+          }
         }
       })
       .catch((error) => {
